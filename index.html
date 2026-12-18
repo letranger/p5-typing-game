@@ -25,7 +25,11 @@
         <div id="overlay-card">
           <h1>打字防衛戰</h1>
           <p id="overlay-text">單字會從上方掉落，完整拼出單字就能把它擊爆。不要讓單字突破防線！</p>
-          <div id="difficulty-row">
+          <div id="mode-row" class="option-row">
+            <button class="diff-btn selected" data-mode="en">看英文打英文</button>
+            <button class="diff-btn" data-mode="zh">看中文打英文</button>
+          </div>
+          <div id="difficulty-row" class="option-row">
             <button class="diff-btn" data-diff="easy">輕鬆</button>
             <button class="diff-btn selected" data-diff="normal">標準</button>
             <button class="diff-btn" data-diff="hard">挑戰</button>

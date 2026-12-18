@@ -2,19 +2,20 @@
 // 單字從上方掉落，完整拼出後爆炸消失；速度與同屏單字數隨等級增加。
 // 排行榜存在 localStorage（p5.js Web Editor 沒有後端）。
 
+// 每個單字：[英文, 中文]
 const WORDS = [
-  "cat","dog","sun","moon","star","fish","bird","tree","book","key",
-  "apple","banana","orange","grape","lemon","peach","melon","berry",
-  "happy","smile","music","dance","river","ocean","cloud","rain","snow","wind",
-  "tiger","panda","zebra","horse","sheep","mouse","snake","whale","shark","eagle",
-  "school","friend","family","garden","window","bridge","castle","rocket","planet","island",
-  "morning","evening","journey","rainbow","thunder","crystal","diamond","emerald","sapphire",
-  "computer","keyboard","elephant","butterfly","adventure","chocolate","pineapple","strawberry",
-  "velocity","gravity","galaxy","nebula","comet","orbit","lunar","solar","cosmic","astro",
-  "quick","bright","silent","gentle","brave","clever","golden","silver","velvet","amber",
-  "forest","desert","valley","harbor","meadow","canyon","glacier","volcano","lagoon","oasis",
-  "pencil","paper","ruler","eraser","notebook","backpack","umbrella","bicycle","airplane","train",
-  "winter","summer","spring","autumn","season","weather","breeze","storm","frost","flame"
+  ["cat","貓"], ["dog","狗"], ["sun","太陽"], ["moon","月亮"], ["star","星星"], ["fish","魚"], ["bird","鳥"], ["tree","樹"], ["book","書"], ["key","鑰匙"],
+  ["apple","蘋果"], ["banana","香蕉"], ["orange","柳橙"], ["grape","葡萄"], ["lemon","檸檬"], ["peach","桃子"], ["melon","甜瓜"], ["berry","莓果"],
+  ["happy","快樂的"], ["smile","微笑"], ["music","音樂"], ["dance","跳舞"], ["river","河流"], ["ocean","海洋"], ["cloud","雲"], ["rain","雨"], ["snow","雪"], ["wind","風"],
+  ["tiger","老虎"], ["panda","貓熊"], ["zebra","斑馬"], ["horse","馬"], ["sheep","綿羊"], ["mouse","老鼠"], ["snake","蛇"], ["whale","鯨魚"], ["shark","鯊魚"], ["eagle","老鷹"],
+  ["school","學校"], ["friend","朋友"], ["family","家庭"], ["garden","花園"], ["window","窗戶"], ["bridge","橋"], ["castle","城堡"], ["rocket","火箭"], ["planet","行星"], ["island","島嶼"],
+  ["morning","早晨"], ["evening","傍晚"], ["journey","旅程"], ["rainbow","彩虹"], ["thunder","雷"], ["crystal","水晶"], ["diamond","鑽石"], ["emerald","祖母綠"], ["sapphire","藍寶石"],
+  ["computer","電腦"], ["keyboard","鍵盤"], ["elephant","大象"], ["butterfly","蝴蝶"], ["adventure","冒險"], ["chocolate","巧克力"], ["pineapple","鳳梨"], ["strawberry","草莓"],
+  ["velocity","速度"], ["gravity","重力"], ["galaxy","星系"], ["nebula","星雲"], ["comet","彗星"], ["orbit","軌道"], ["lunar","月球的"], ["solar","太陽的"], ["cosmic","宇宙的"], ["space","太空"],
+  ["quick","快速的"], ["bright","明亮的"], ["silent","安靜的"], ["gentle","溫柔的"], ["brave","勇敢的"], ["clever","聰明的"], ["golden","金色的"], ["silver","銀色的"], ["velvet","天鵝絨"], ["amber","琥珀"],
+  ["forest","森林"], ["desert","沙漠"], ["valley","山谷"], ["harbor","港口"], ["meadow","草地"], ["canyon","峽谷"], ["glacier","冰河"], ["volcano","火山"], ["lagoon","潟湖"], ["oasis","綠洲"],
+  ["pencil","鉛筆"], ["paper","紙"], ["ruler","尺"], ["eraser","橡皮擦"], ["notebook","筆記本"], ["backpack","背包"], ["umbrella","雨傘"], ["bicycle","腳踏車"], ["airplane","飛機"], ["train","火車"],
+  ["winter","冬天"], ["summer","夏天"], ["spring","春天"], ["autumn","秋天"], ["season","季節"], ["weather","天氣"], ["breeze","微風"], ["storm","暴風雨"], ["frost","霜"], ["flame","火焰"]
 ];
 
 const DIFFICULTY = {
@@ -23,7 +24,11 @@ const DIFFICULTY = {
   hard:   { baseSpeed: 1.25, spawnMs: 1400, maxWords: 5, speedUp: 0.22 }
 };
 
+const EN_FONT = "Consolas, monospace";
+const ZH_FONT = "PingFang TC, Microsoft JhengHei, sans-serif";
+
 let difficulty = "normal";
+let wordMode = "en"; // en：看英文打英文（附中文） | zh：看中文打英文
 let gameState = "menu"; // menu | playing | paused | over
 let words = [];
 let particles = [];
@@ -46,7 +51,7 @@ function setup() {
   const holder = $("canvas-holder");
   const c = createCanvas(holder.clientWidth, stageHeight());
   c.parent("canvas-holder");
-  textFont("Consolas, monospace");
+  textFont(EN_FONT);
   for (let i = 0; i < 90; i++) {
     stars.push({ x: random(1), y: random(1), r: random(1, 2.6), tw: random(TWO_PI) });
   }
@@ -139,6 +144,7 @@ function updateGame() {
     w.wobble += 0.04;
     if (w.y > defenseY()) {
       explode(w.x, defenseY(), color(255, 84, 104), 26);
+      addFloater(w.x, defenseY() - 30, w.text + " " + w.zh, color(255, 140, 155), 20); // 漏掉時顯示答案
       words.splice(i, 1);
       if (target === w) { target = null; typed = ""; syncInput(); }
       lives--;
@@ -155,17 +161,16 @@ function updateGame() {
 function spawnWord() {
   const cfg = DIFFICULTY[difficulty];
   const maxLen = Math.min(10, 4 + level);
-  const pool = WORDS.filter((w) => w.length <= maxLen && !words.some((o) => o.text === w));
-  const text = random(pool.length ? pool : WORDS);
-  textSize(24);
-  const wWidth = textWidth(text) + 30;
+  const pool = WORDS.filter(([en]) => en.length <= maxLen && !words.some((o) => o.text === en));
+  const [text, zh] = random(pool.length ? pool : WORDS);
+  const wWidth = bubbleWidth(text, zh);
   let x = random(wWidth / 2 + 10, width - wWidth / 2 - 10);
   for (let tries = 0; tries < 8; tries++) {
     if (!words.some((o) => o.y < 70 && Math.abs(o.x - x) < (o.w + wWidth) / 2 + 12)) break;
     x = random(wWidth / 2 + 10, width - wWidth / 2 - 10);
   }
   words.push({
-    text, x, y: -24, w: wWidth,
+    text, zh, x, y: -30, w: wWidth,
     speed: (cfg.baseSpeed + (level - 1) * cfg.speedUp) * random(0.85, 1.2),
     wobble: random(TWO_PI),
     hue: random([45, 160, 200, 275, 330])
@@ -185,22 +190,59 @@ function drawWords() {
     stroke(isTarget ? color(255, 200, 80) : color(70, 85, 160));
     strokeWeight(isTarget ? 3 : 1.5);
     fill(20, 28, 66, 235);
-    rect(0, 0, w.w, 40, 20);
+    rect(0, 0, w.w, 56, 18);
     noStroke();
 
-    textSize(24);
-    const totalW = textWidth(w.text);
-    let cx = -totalW / 2;
-    textAlign(LEFT, CENTER);
-    for (let i = 0; i < w.text.length; i++) {
-      const ch = w.text[i];
-      fill(i < matched ? color(125, 255, 178) : color(238, 241, 255));
-      text(ch, cx, 1);
-      cx += textWidth(ch);
+    if (wordMode === "zh") {
+      // 看中文打英文：上面大字中文，下面用底線提示字母數與已打的字母
+      textFont(ZH_FONT);
+      textAlign(CENTER, CENTER);
+      textSize(24);
+      fill(238, 241, 255);
+      text(w.zh, 0, -9);
+      const hint = [...w.text].map((ch, i) => (i < matched ? ch : "_"));
+      drawLetters(hint, matched, 17, 15, 4);
+    } else {
+      // 看英文打英文：上面英文，下面小字中文
+      drawLetters([...w.text], matched, 24, -9, 0);
+      textFont(ZH_FONT);
+      textAlign(CENTER, CENTER);
+      textSize(15);
+      fill(147, 160, 212);
+      text(w.zh, 0, 15);
     }
+    textFont(EN_FONT);
     pop();
   }
   textAlign(CENTER, CENTER);
+}
+
+// 逐字畫出字母：前 matched 個是綠色（已打對），其餘白色
+function drawLetters(chars, matched, size, y, gap) {
+  textFont(EN_FONT);
+  textSize(size);
+  textAlign(LEFT, CENTER);
+  const totalW = chars.reduce((sum, ch) => sum + textWidth(ch), 0) + gap * (chars.length - 1);
+  let cx = -totalW / 2;
+  chars.forEach((ch, i) => {
+    fill(i < matched ? color(125, 255, 178) : color(238, 241, 255));
+    text(ch, cx, y + 1);
+    cx += textWidth(ch) + gap;
+  });
+}
+
+// 泡泡寬度：取英文、中文、底線提示三者最寬的
+function bubbleWidth(en, zh) {
+  textFont(EN_FONT);
+  textSize(24);
+  const enW = textWidth(en);
+  textSize(17);
+  const hintW = textWidth("_") * en.length + 4 * (en.length - 1);
+  textFont(ZH_FONT);
+  textSize(24);
+  const zhW = textWidth(zh);
+  textFont(EN_FONT);
+  return Math.max(enW, hintW, zhW) + 30;
 }
 
 function drawEffects() {
@@ -294,6 +336,7 @@ function destroyTarget() {
   destroyed++;
   explode(w.x, w.y, color(255, 190, 70), 34);
   addFloater(w.x, w.y - 26, "+" + gained, color(255, 220, 120), 24);
+  addFloater(w.x, w.y + 6, w.text + " " + w.zh, color(200, 215, 255), 18); // 擊破時顯示中英對照
   if (combo >= 3) addFloater(w.x, w.y - 52, "連擊 ×" + combo, color(125, 255, 178), 18);
   playTone(880, 0.1, "triangle");
   setTimeout(() => playTone(1320, 0.14, "triangle"), 70);
@@ -443,11 +486,18 @@ function playTone(freq, dur, type) {
 
 // ---- UI 綁定 ----
 function wireUI() {
-  document.querySelectorAll(".diff-btn").forEach((btn) => {
+  document.querySelectorAll("[data-diff]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll(".diff-btn").forEach((b) => b.classList.remove("selected"));
+      document.querySelectorAll("[data-diff]").forEach((b) => b.classList.remove("selected"));
       btn.classList.add("selected");
       difficulty = btn.dataset.diff;
+    });
+  });
+  document.querySelectorAll("[data-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-mode]").forEach((b) => b.classList.remove("selected"));
+      btn.classList.add("selected");
+      wordMode = btn.dataset.mode;
     });
   });
 
