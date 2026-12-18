@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>打字防衛戰 Typing Defense</title>
+  <link rel="stylesheet" type="text/css" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.11.3/p5.min.js"></script>
+</head>
+<body>
+  <main id="app">
+    <header id="hud">
+      <div class="stat"><span class="label">分數</span><span id="score">0</span></div>
+      <div class="stat"><span class="label">連擊</span><span id="combo">×0</span></div>
+      <div class="stat"><span class="label">等級</span><span id="level">1</span></div>
+      <div class="stat"><span class="label">生命</span><span id="lives">❤️❤️❤️</span></div>
+      <div class="stat"><span class="label">正確率</span><span id="accuracy">100%</span></div>
+      <div class="stat"><span class="label">WPM</span><span id="wpm">0</span></div>
+    </header>
+
+    <section id="stage">
+      <div id="canvas-holder"></div>
+
+      <div id="overlay">
+        <div id="overlay-card">
+          <h1>打字防衛戰</h1>
+          <p id="overlay-text">單字會從上方掉落，完整拼出單字就能把它擊爆。不要讓單字突破防線！</p>
+          <div id="difficulty-row">
+            <button class="diff-btn" data-diff="easy">輕鬆</button>
+            <button class="diff-btn selected" data-diff="normal">標準</button>
+            <button class="diff-btn" data-diff="hard">挑戰</button>
+          </div>
+          <button id="start-btn">開始遊戲</button>
+
+          <form id="score-form" class="hidden">
+            <p id="final-score"></p>
+            <input id="player-name" type="text" maxlength="20" placeholder="輸入你的姓名" autocomplete="off" />
+            <button id="submit-score-btn" type="submit">登錄排行榜</button>
+          </form>
+
+          <div id="leaderboard" class="hidden">
+            <h2>🏆 Top 10 排行榜</h2>
+            <ol id="leaderboard-list"></ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer id="controls">
+      <input id="typing-input" type="text" placeholder="在這裡打字…" autocomplete="off" autocapitalize="off" spellcheck="false" disabled />
+      <button id="pause-btn" disabled>暫停</button>
+      <button id="sound-btn">🔊 音效</button>
+    </footer>
+  </main>
+  <script src="sketch.js"></script>
+</body>
+</html>
